@@ -1,0 +1,36 @@
+# Dependencies & build artifacts
+**/node_modules
+**/.next
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# Version control & editor
+.git
+.gitignore
+.vscode
+.DS_Store
+Thumbs.db
+
+# Environment & secrets (never bake into images)
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
+# Runtime uploads & backups (persisted via Docker volumes)
+backend/uploads/*
+!backend/uploads/.gitkeep
+backups
+*.sql
+*.tar.gz
+*.log
+
+# Non-runtime / temporary folders
+test_template
+proxy
+scripts
+README.md
+docker-compose*.yml

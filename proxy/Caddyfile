@@ -1,0 +1,41 @@
+# =============================================================================
+# El Amine Shop — Host-level Caddy Reverse Proxy (VPS)
+# =============================================================================
+# Docker Compose runs ONLY 3 containers: db, backend, frontend.
+# Install Caddy on the VPS host (ports 80/443) so it terminates automatic HTTPS
+# via Let's Encrypt and forwards all traffic to the frontend container bound on
+# 127.0.0.1:3000 (which internally proxies /api/* and /uploads/* to backend:4000).
+#
+# Usage on Ubuntu/Debian VPS:
+#   sudo cp proxy/Caddyfile /etc/caddy/Caddyfile
+#   Edit `elamineshop.tn` below (or export DOMAIN in /etc/default/caddy)
+#   sudo systemctl reload caddy
+# =============================================================================
+
+{$DOMAIN:elamineshop.tn} {
+	encode zstd gzip
+
+	# Allow admin image uploads up to 20 MB
+	request_body {
+		max_size 20MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+www.{$DOMAIN:elamineshop.tn} {
+	redir https://{$DOMAIN:elamineshop.tn}{uri} permanent
+}

@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:${POSTGRES_VERSION}-alpine
+    container_name: alamine-shop-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alamine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alamine_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-alamine_shop}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alamine} -d ${POSTGRES_DB:-alamine_shop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_dev_data:

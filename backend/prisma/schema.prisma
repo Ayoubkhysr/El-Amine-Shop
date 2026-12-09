@@ -1,0 +1,365 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  RETURNED
+  CANCELLED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum AttributeType {
+  COLOR
+  MATERIAL
+  AGE
+  OCCASION
+  TAG
+}
+
+enum PackStockMode {
+  DERIVED
+  DEDICATED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(ADMIN)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String          @id @default(cuid())
+  name        String
+  slug        String          @unique
+  description String?
+  imageUrl    String?
+  parentId    String?
+  parent      Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[]      @relation("CategoryHierarchy")
+  sortOrder   Int             @default(0)
+  isActive    Boolean         @default(true)
+  products    Product[]
+  offers      CategoryOffer[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+}
+
+model Product {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  sku               String             @unique
+  shortDescription  String
+  description       String
+  price             Decimal            @db.Decimal(10, 3)
+  compareAtPrice    Decimal?           @db.Decimal(10, 3)
+  stock             Int                @default(0)
+  lowStockThreshold Int                @default(5)
+  isActive          Boolean            @default(true)
+  isFeatured        Boolean            @default(false)
+  isPack            Boolean            @default(false)
+  packStockMode     PackStockMode      @default(DERIVED)
+  salesCount        Int                @default(0)
+  categoryId        String
+  category          Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images            ProductImage[]
+  variants          ProductVariant[]
+  attributes        ProductAttribute[]
+  packItems         PackItem[]         @relation("PackBundle")
+  includedInPacks   PackItem[]         @relation("PackComponent")
+  orderItems        OrderItem[]
+  reviews           Review[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([categoryId])
+  @@index([isActive, isFeatured])
+  @@index([isPack])
+  @@index([price])
+  @@index([salesCount])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  altText   String
+  sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
+}
+
+model ProductVariant {
+  id            String      @id @default(cuid())
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku           String      @unique
+  label         String
+  color         String?
+  colorHex      String?
+  size          String?
+  priceOverride Decimal?    @db.Decimal(10, 3)
+  stock         Int         @default(0)
+  imageUrl      String?
+  isActive      Boolean     @default(true)
+  sortOrder     Int         @default(0)
+  packItems     PackItem[]
+  orderItems    OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([productId, sortOrder])
+  @@index([productId, isActive])
+}
+
+model ProductAttribute {
+  id        String        @id @default(cuid())
+  productId String
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      AttributeType
+  value     String
+  slug      String
+
+  @@unique([productId, type, slug])
+  @@index([type, slug])
+  @@index([productId])
+}
+
+model PackItem {
+  id                 String          @id @default(cuid())
+  packId             String
+  pack               Product         @relation("PackBundle", fields: [packId], references: [id], onDelete: Cascade)
+  componentProductId String
+  componentProduct   Product         @relation("PackComponent", fields: [componentProductId], references: [id], onDelete: Restrict)
+  componentVariantId String?
+  componentVariant   ProductVariant? @relation(fields: [componentVariantId], references: [id], onDelete: SetNull)
+  quantity           Int             @default(1)
+  sortOrder          Int             @default(0)
+
+  @@unique([packId, componentProductId, componentVariantId])
+  @@index([packId, sortOrder])
+  @@index([componentProductId])
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  fullName    String
+  phone       String   @unique
+  email       String?
+  address     String
+  city        String
+  governorate String
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([email])
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique
+  receiptToken        String        @unique @default(uuid())
+  customerId          String
+  customer            Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  status              OrderStatus   @default(PENDING)
+  paymentMethod       String        @default("COD")
+  subtotal            Decimal       @db.Decimal(10, 3)
+  discountAmount      Decimal       @default(0) @db.Decimal(10, 3)
+  shippingCost        Decimal       @default(0) @db.Decimal(10, 3)
+  total               Decimal       @db.Decimal(10, 3)
+  currency            String        @default("TND")
+  promoCodeId         String?
+  promoCode           PromoCode?    @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  promoCodeSnapshot   String?
+  shippingZoneId      String?
+  shippingZone        DeliveryZone? @relation(fields: [shippingZoneId], references: [id], onDelete: SetNull)
+  shippingName        String
+  shippingPhone       String
+  shippingEmail       String?
+  shippingAddress     String
+  shippingCity        String
+  shippingGovernorate String
+  notes               String?
+  items               OrderItem[]
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id                   String          @id @default(cuid())
+  orderId              String
+  order                Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId            String?
+  product              Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId            String?
+  variant              ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productNameSnapshot  String
+  productSkuSnapshot   String
+  variantLabelSnapshot String?
+  productImageSnapshot String?
+  unitPrice            Decimal         @db.Decimal(10, 3)
+  quantity             Int
+  lineTotal            Decimal         @db.Decimal(10, 3)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+model Review {
+  id             String   @id @default(cuid())
+  authorName     String
+  authorLocation String?
+  rating         Int
+  comment        String
+  productId      String?
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  isVisible      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@index([isVisible, createdAt])
+  @@index([productId])
+}
+
+model PromoCode {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  description    String?
+  discountType   DiscountType
+  discountValue  Decimal      @db.Decimal(10, 3)
+  minOrderAmount Decimal?     @db.Decimal(10, 3)
+  maxUses        Int?
+  usedCount      Int          @default(0)
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  isActive       Boolean      @default(true)
+  orders         Order[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([isActive, expiresAt])
+}
+
+model CategoryOffer {
+  id            String       @id @default(cuid())
+  title         String
+  categoryId    String
+  category      Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  discountType  DiscountType
+  discountValue Decimal      @db.Decimal(10, 3)
+  startsAt      DateTime
+  expiresAt     DateTime
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([categoryId, isActive])
+  @@index([startsAt, expiresAt])
+}
+
+model Banner {
+  id             String   @id @default(cuid())
+  title          String
+  subtitle       String?
+  ctaLabel       String?
+  ctaUrl         String?
+  imageUrl       String
+  mobileImageUrl String?
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model StaticPage {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  content        String
+  seoDescription String?
+  isPublished    Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+model Store {
+  id               String   @id @default(cuid())
+  name             String
+  address          String
+  city             String
+  phone            String?
+  openingHours     String?
+  latitude         Float
+  longitude        Float
+  rawLocationInput String?
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model DeliveryZone {
+  id                    String   @id @default(cuid())
+  name                  String
+  governorates          String[]
+  fee                   Decimal  @db.Decimal(10, 3)
+  freeShippingThreshold Decimal? @db.Decimal(10, 3)
+  estimatedDays         String   @default("24-48h")
+  isActive              Boolean  @default(true)
+  orders                Order[]
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model SiteSetting {
+  id                     String   @id @default("default")
+  shopName               String   @default("El Amine Shop")
+  tagline                String   @default("Art de vivre, décoration, cadeaux raffinés, univers enfants et packs thématiques en Tunisie")
+  email                  String   @default("contact@elamineshop.tn")
+  phone                  String   @default("+216 71 000 000")
+  whatsapp               String?
+  address                String   @default("Les Berges du Lac 2, Tunis, Tunisie")
+  socialLinks            Json
+  currency               String   @default("TND")
+  locale                 String   @default("fr-TN")
+  freeShippingThreshold  Decimal  @default(150.000) @db.Decimal(10, 3)
+  defaultShippingFee     Decimal  @default(7.000) @db.Decimal(10, 3)
+  announcementBarEnabled Boolean  @default(true)
+  announcementBarText    String   @default("Livraison offerte dès 150 TND d'achat | Paiement à la livraison partout en Tunisie")
+  paymentMethods         Json
+  aboutConfig            Json
+  promoBannerConfig      Json
+  updatedAt              DateTime @updatedAt
+}

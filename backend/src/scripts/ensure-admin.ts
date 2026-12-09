@@ -1,0 +1,112 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+async function ensureAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  const fullName = process.env.ADMIN_NAME?.trim() || "Direction El Amine";
+
+  if (!email || !password) {
+    console.log("[ensure-admin] ADMIN_EMAIL or ADMIN_PASSWORD not set, skipping admin creation.");
+  } else {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      console.log(`[ensure-admin] Admin user already exists (${email}).`);
+    } else {
+      const passwordHash = await bcrypt.hash(password, 12);
+      await prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          fullName,
+          role: "ADMIN",
+        },
+      });
+      console.log(`[ensure-admin] Created initial admin account (${email}).`);
+    }
+  }
+
+  // Ensure baseline singleton SiteSetting exists in fresh production databases (no demo products)
+  const existingSettings = await prisma.siteSetting.findUnique({
+    where: { id: "default" },
+  });
+  if (!existingSettings) {
+    await prisma.siteSetting.create({
+      data: {
+        id: "default",
+        shopName: "El Amine Shop",
+        tagline:
+          "Art de vivre, décoration intérieure, cadeaux raffinés, univers enfants et packs thématiques en Tunisie",
+        email: "contact@elamineshop.tn",
+        phone: "+216 71 862 410",
+        whatsapp: "+216 22 862 410",
+        address: "Les Berges du Lac 2, 1053 Tunis, Tunisie",
+        socialLinks: {
+          instagram: "https://instagram.com/elamineshop.tn",
+          facebook: "https://facebook.com/elamineshop.tn",
+        },
+        currency: "TND",
+        locale: "fr-TN",
+        freeShippingThreshold: 150,
+        defaultShippingFee: 7,
+        announcementBarEnabled: true,
+        announcementBarText:
+          "Livraison offerte dès 150 TND d'achat | Paiement à la livraison partout en Tunisie",
+        paymentMethods: [
+          {
+            code: "COD",
+            label: "Paiement à la livraison",
+            description: "Réglez en espèces à la réception de votre colis partout en Tunisie.",
+            enabled: true,
+          },
+        ],
+        aboutConfig: {
+          heroTitle: "L'art d'embellir la maison et d'offrir avec justesse",
+          heroSubtitle:
+            "El Amine Shop réunit des objets durables pour la cuisine nomade, la décoration, les cadeaux et l'univers enfants.",
+          storyTitle: "Notre maison",
+          storyParagraphs: [
+            "El Amine Shop sélectionne avec soin des pièces élégantes et fonctionnelles pour le quotidien et les grandes occasions.",
+          ],
+          craftsmanshipQuote: "Chaque détail participe au plaisir d'offrir.",
+          imageUrl: "/boutique-still-life.webp",
+          pillars: [
+            {
+              title: "Sélection exigeante",
+              description: "Des matières choisies pour durer.",
+            },
+            {
+              title: "Cadeaux & packs prêts à offrir",
+              description: "Préparation soignée pour chaque événement.",
+            },
+            {
+              title: "Livraison partout en Tunisie",
+              description: "Paiement à la livraison et suivi dédié.",
+            },
+          ],
+        },
+        promoBannerConfig: {
+          title: "Nos Packs thématiques",
+          subtitle: "Découvrez nos offres et coffrets prêts à offrir.",
+          ctaLabel: "Explorer les offres",
+          ctaUrl: "/produits?promo=true",
+          imageUrl: "/boutique-still-life.webp",
+          enabled: true,
+        },
+      },
+    });
+    console.log("[ensure-admin] Created default SiteSetting row.");
+  }
+}
+
+ensureAdmin()
+  .catch((err) => {
+    console.error("[ensure-admin] Failed:", err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
