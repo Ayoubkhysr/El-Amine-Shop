@@ -43,7 +43,7 @@ export function AdminTopProductsClient({ report }: AdminTopProductsClientProps) 
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Chiffre d&apos;affaires cumulé (articles)
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {formatPrice(report.totalRevenue, report.currency, report.locale)}
           </p>
         </article>
@@ -51,7 +51,7 @@ export function AdminTopProductsClient({ report }: AdminTopProductsClientProps) 
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Unités vendues
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-bronze">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-bronze">
             {report.totalUnits}
           </p>
         </article>

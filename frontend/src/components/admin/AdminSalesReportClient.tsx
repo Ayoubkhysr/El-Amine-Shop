@@ -69,7 +69,7 @@ export function AdminSalesReportClient({
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Chiffre d&apos;affaires ({report.year})
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {formatPrice(report.kpis.totalRevenue, report.currency, report.locale)}
           </p>
         </article>
@@ -77,7 +77,7 @@ export function AdminSalesReportClient({
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Commandes validées
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {report.kpis.totalOrders}
           </p>
         </article>
@@ -85,7 +85,7 @@ export function AdminSalesReportClient({
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Panier moyen
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-bronze">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-bronze">
             {formatPrice(report.kpis.averageBasket, report.currency, report.locale)}
           </p>
         </article>
@@ -93,7 +93,7 @@ export function AdminSalesReportClient({
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Commandes livrées
           </span>
-          <p className="mt-2 font-serif text-3xl font-semibold tabular-nums text-success">
+          <p className="mt-2 font-sans text-2xl font-semibold tracking-tight tabular-nums text-success">
             {report.kpis.deliveredOrders}
           </p>
         </article>

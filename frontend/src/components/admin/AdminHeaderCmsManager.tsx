@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import type { PublicSiteSettingsDTO } from "@alamine/shared";
 import { updateAdminSettings } from "@/lib/services/admin.service";
 import { useAdminToast } from "./AdminToast";
@@ -62,8 +62,7 @@ export function AdminHeaderCmsManager({
             {messages
               .filter((m) => m.trim())
               .map((msg, idx) => (
-                <span key={idx} className="inline-flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                <span key={idx} className="inline-flex items-center">
                   <span>{msg}</span>
                 </span>
               ))}

@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import PDFDocument from "pdfkit";
 import type { Response } from "express";
 import type { Prisma } from "@prisma/client";
@@ -27,7 +25,7 @@ export function streamDeliveryNotePdf(
 ) {
   const doc = new PDFDocument({
     size: "A4",
-    margin: 45,
+    margin: 48,
     info: {
       Title: `Bon de livraison ${order.orderNumber} - ${shop.shopName}`,
       Author: shop.shopName,
@@ -42,185 +40,206 @@ export function streamDeliveryNotePdf(
 
   doc.pipe(res);
 
-  const ink = "#2B1B0E";
-  const bronze = "#8A5A24";
-  const muted = "#6B5744";
-  const line = "#E9DFD1";
-  const cream = "#FFFBF4";
+  const left = 48;
+  const right = 547;
+  const width = right - left;
 
-  // Header with logo if available
-  const logoCandidates = [
-    path.resolve(process.cwd(), "../frontend/public/images/logo.png"),
-    path.resolve(process.cwd(), "public/images/logo.png"),
-  ];
-  const logoPath = logoCandidates.find((p) => fs.existsSync(p));
+  const ink = "#1F1A17";
+  const muted = "#6B625B";
+  const accent = "#8A5A24";
+  const hairline = "#E2DAD0";
 
-  const headerTop = 45;
-  if (logoPath) {
-    try {
-      doc.image(logoPath, 45, headerTop, { width: 58 });
-    } catch {
-      // Fallback to text header
-    }
-  }
+  const formattedDate = new Intl.DateTimeFormat("fr-TN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(order.createdAt);
 
+  // --- Clean Minimal Header ---
+  let y = 48;
   doc
     .fillColor(ink)
     .font("Helvetica-Bold")
-    .fontSize(18)
-    .text(shop.shopName, logoPath ? 115 : 45, headerTop + 4);
+    .fontSize(17)
+    .text(shop.shopName, left, y, { width: 290 });
+
+  doc
+    .fillColor(accent)
+    .font("Helvetica-Bold")
+    .fontSize(13)
+    .text("BON DE LIVRAISON", 340, y + 2, { width: right - 340, align: "right" });
+
+  y += 22;
   doc
     .fillColor(muted)
     .font("Helvetica")
     .fontSize(9)
-    .text(shop.address, logoPath ? 115 : 45, headerTop + 26, { width: 250 })
-    .text(`Tél. : ${shop.phone}  |  ${shop.email}`, logoPath ? 115 : 45, headerTop + 40);
-
-  // Right title box
-  doc
-    .fillColor(bronze)
-    .font("Helvetica-Bold")
-    .fontSize(15)
-    .text("BON DE LIVRAISON", 350, headerTop + 4, { align: "right", width: 200 });
-  doc
-    .fillColor(ink)
-    .font("Helvetica-Bold")
-    .fontSize(11)
-    .text(`N° ${order.orderNumber}`, 350, headerTop + 25, { align: "right", width: 200 });
-  doc
-    .fillColor(muted)
-    .font("Helvetica")
-    .fontSize(9)
-    .text(
-      `Date : ${new Intl.DateTimeFormat("fr-TN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }).format(order.createdAt)}`,
-      350,
-      headerTop + 41,
-      { align: "right", width: 200 }
-    );
-
-  // Gold divider line
-  doc
-    .moveTo(45, 118)
-    .lineTo(550, 118)
-    .strokeColor("#D99A35")
-    .lineWidth(1.5)
-    .stroke();
-
-  // Client & Delivery block
-  doc.rect(45, 132, 505, 92).fillAndStroke(cream, line);
-  doc
-    .fillColor(bronze)
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .text("DESTINATAIRE / ADRESSE DE LIVRAISON", 60, 144);
-  doc
-    .fillColor(ink)
-    .font("Helvetica-Bold")
-    .fontSize(11)
-    .text(order.shippingName, 60, 160);
-  doc
-    .fillColor(ink)
-    .font("Helvetica")
-    .fontSize(9.5)
-    .text(order.shippingAddress, 60, 176, { width: 280 })
-    .text(`${order.shippingCity}, ${order.shippingGovernorate}`, 60, 191)
-    .text(`Téléphone : ${order.shippingPhone}`, 60, 206);
-
-  doc
-    .fillColor(bronze)
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .text("PAIEMENT", 360, 144);
+    .text(shop.address, left, y, { width: 290 });
   doc
     .fillColor(ink)
     .font("Helvetica-Bold")
     .fontSize(10)
-    .text(
-      order.paymentMethod === "COD" ? "Paiement à la livraison (COD)" : order.paymentMethod,
-      360,
-      160
-    );
+    .text(`N° ${order.orderNumber}`, 340, y, { width: right - 340, align: "right" });
+
+  y += 14;
+  doc
+    .fillColor(muted)
+    .font("Helvetica")
+    .fontSize(9)
+    .text(`${shop.phone}  ·  ${shop.email}`, left, y, { width: 290 });
+  doc
+    .fillColor(muted)
+    .font("Helvetica")
+    .fontSize(9)
+    .text(`Date : ${formattedDate}`, 340, y, { width: right - 340, align: "right" });
+
+  y += 24;
+  doc
+    .moveTo(left, y)
+    .lineTo(right, y)
+    .strokeColor(hairline)
+    .lineWidth(1)
+    .stroke();
+
+  // --- Client & Payment Info (No heavy boxes, airy two-column layout) ---
+  y += 18;
+  const infoStartY = y;
+
+  doc
+    .fillColor(muted)
+    .font("Helvetica-Bold")
+    .fontSize(8)
+    .text("CLIENT", left, y);
+
+  y += 13;
   doc
     .fillColor(ink)
     .font("Helvetica-Bold")
-    .fontSize(13)
+    .fontSize(10.5)
+    .text(order.shippingName, left, y, { width: 270 });
+
+  y += 15;
+  doc
+    .fillColor(ink)
+    .font("Helvetica")
+    .fontSize(9.5)
+    .text(order.shippingAddress, left, y, { width: 270 });
+
+  y += 14;
+  doc.text(`${order.shippingCity}, ${order.shippingGovernorate}`, left, y, { width: 270 });
+
+  y += 14;
+  doc
+    .fillColor(muted)
+    .text(`Tél. : ${order.shippingPhone}`, left, y, { width: 270 });
+
+  // Right column: Payment & Notes
+  let rightY = infoStartY;
+  doc
+    .fillColor(muted)
+    .font("Helvetica-Bold")
+    .fontSize(8)
+    .text("PAIEMENT", 345, rightY);
+
+  rightY += 13;
+  doc
+    .fillColor(ink)
+    .font("Helvetica")
+    .fontSize(9.5)
     .text(
-      `À encaisser : ${formatMoney(decimalToNumber(order.total), order.currency)}`,
-      360,
-      180
+      order.paymentMethod === "COD" ? "Paiement à la livraison" : order.paymentMethod,
+      345,
+      rightY,
+      { width: right - 345 }
     );
 
   if (order.notes) {
+    rightY += 18;
     doc
       .fillColor(muted)
-      .font("Helvetica-Oblique")
-      .fontSize(8.5)
-      .text(`Note : ${order.notes}`, 360, 202, { width: 175 });
+      .font("Helvetica-Bold")
+      .fontSize(8)
+      .text("NOTE", 345, rightY);
+    rightY += 12;
+    doc
+      .fillColor(muted)
+      .font("Helvetica")
+      .fontSize(9)
+      .text(order.notes, 345, rightY, { width: right - 345 });
   }
 
-  // Items Table Header
-  let y = 246;
-  doc.rect(45, y, 505, 24).fill(ink);
-  doc
-    .fillColor("#FFFBF4")
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .text("ARTICLE", 55, y + 7, { width: 230 })
-    .text("RÉF.", 290, y + 7, { width: 75 })
-    .text("QTÉ", 370, y + 7, { width: 35, align: "center" })
-    .text("P.U.", 410, y + 7, { width: 65, align: "right" })
-    .text("TOTAL", 480, y + 7, { width: 60, align: "right" });
+  y = Math.max(y, rightY) + 28;
 
-  y += 24;
+  // --- Clean Minimal Items Table (White background, thin rules) ---
+  const drawTableHeader = (topY: number) => {
+    doc
+      .moveTo(left, topY)
+      .lineTo(right, topY)
+      .strokeColor(ink)
+      .lineWidth(0.9)
+      .stroke();
 
-  for (let i = 0; i < order.items.length; i++) {
-    const item = order.items[i];
-    const rowHeight = item.variantLabelSnapshot ? 34 : 26;
+    doc
+      .fillColor(muted)
+      .font("Helvetica-Bold")
+      .fontSize(8)
+      .text("ARTICLE", left, topY + 7, { width: 245 })
+      .text("RÉF.", 300, topY + 7, { width: 70 })
+      .text("QTÉ", 375, topY + 7, { width: 32, align: "center" })
+      .text("P.U.", 412, topY + 7, { width: 65, align: "right" })
+      .text("TOTAL", 482, topY + 7, { width: 65, align: "right" });
+
+    doc
+      .moveTo(left, topY + 22)
+      .lineTo(right, topY + 22)
+      .strokeColor(hairline)
+      .lineWidth(0.8)
+      .stroke();
+
+    return topY + 22;
+  };
+
+  y = drawTableHeader(y);
+
+  for (const item of order.items) {
+    const rowHeight = item.variantLabelSnapshot ? 34 : 24;
 
     if (y + rowHeight > 690) {
       doc.addPage();
-      y = 50;
-    }
-
-    if (i % 2 === 1) {
-      doc.rect(45, y, 505, rowHeight).fill("#FAF6EE");
+      y = drawTableHeader(48);
     }
 
     doc
       .fillColor(ink)
-      .font("Helvetica-Bold")
+      .font("Helvetica")
       .fontSize(9.5)
-      .text(item.productNameSnapshot, 55, y + 6, { width: 230 });
+      .text(item.productNameSnapshot, left, y + 7, { width: 245 });
 
     if (item.variantLabelSnapshot) {
       doc
         .fillColor(muted)
         .font("Helvetica")
         .fontSize(8)
-        .text(`Option : ${item.variantLabelSnapshot}`, 55, y + 19, { width: 230 });
+        .text(item.variantLabelSnapshot, left, y + 19, { width: 245 });
     }
 
     doc
       .fillColor(muted)
       .font("Helvetica")
       .fontSize(8.5)
-      .text(item.productSkuSnapshot, 290, y + 7, { width: 75 });
+      .text(item.productSkuSnapshot, 300, y + 7, { width: 70 });
 
     doc
       .fillColor(ink)
-      .font("Helvetica-Bold")
+      .font("Helvetica")
       .fontSize(9.5)
-      .text(String(item.quantity), 370, y + 7, { width: 35, align: "center" });
+      .text(String(item.quantity), 375, y + 7, { width: 32, align: "center" });
 
     doc
       .fillColor(ink)
       .font("Helvetica")
       .fontSize(9)
-      .text(formatMoney(decimalToNumber(item.unitPrice), order.currency), 410, y + 7, {
+      .text(formatMoney(decimalToNumber(item.unitPrice), order.currency), 412, y + 7, {
         width: 65,
         align: "right",
       });
@@ -229,26 +248,27 @@ export function streamDeliveryNotePdf(
       .fillColor(ink)
       .font("Helvetica-Bold")
       .fontSize(9.5)
-      .text(formatMoney(decimalToNumber(item.lineTotal), order.currency), 480, y + 7, {
-        width: 60,
+      .text(formatMoney(decimalToNumber(item.lineTotal), order.currency), 482, y + 7, {
+        width: 65,
         align: "right",
       });
 
     doc
-      .moveTo(45, y + rowHeight)
-      .lineTo(550, y + rowHeight)
-      .strokeColor(line)
-      .lineWidth(0.6)
+      .moveTo(left, y + rowHeight)
+      .lineTo(right, y + rowHeight)
+      .strokeColor(hairline)
+      .lineWidth(0.5)
       .stroke();
 
     y += rowHeight;
   }
 
-  // Totals block
+  // --- Clean Totals Block ---
   y += 16;
-  const totalsX = 340;
-  const labelW = 120;
-  const valW = 85;
+  const labelX = 355;
+  const labelW = 105;
+  const valX = 465;
+  const valW = right - valX;
 
   const subtotal = decimalToNumber(order.subtotal);
   const discount = decimalToNumber(order.discountAmount);
@@ -259,26 +279,24 @@ export function streamDeliveryNotePdf(
     .fillColor(muted)
     .font("Helvetica")
     .fontSize(9.5)
-    .text("Sous-total :", totalsX, y, { width: labelW, align: "right" })
+    .text("Sous-total", labelX, y, { width: labelW, align: "right" })
     .fillColor(ink)
-    .text(formatMoney(subtotal, order.currency), totalsX + labelW + 5, y, {
-      width: valW,
-      align: "right",
-    });
+    .text(formatMoney(subtotal, order.currency), valX, y, { width: valW, align: "right" });
 
   if (discount > 0) {
     y += 16;
     doc
-      .fillColor("#1E6B45")
+      .fillColor(muted)
       .font("Helvetica")
       .fontSize(9.5)
       .text(
-        `Remise${order.promoCodeSnapshot ? ` (${order.promoCodeSnapshot})` : ""} :`,
-        totalsX,
+        `Remise${order.promoCodeSnapshot ? ` (${order.promoCodeSnapshot})` : ""}`,
+        labelX,
         y,
         { width: labelW, align: "right" }
       )
-      .text(`-${formatMoney(discount, order.currency)}`, totalsX + labelW + 5, y, {
+      .fillColor(ink)
+      .text(`-${formatMoney(discount, order.currency)}`, valX, y, {
         width: valW,
         align: "right",
       });
@@ -289,55 +307,54 @@ export function streamDeliveryNotePdf(
     .fillColor(muted)
     .font("Helvetica")
     .fontSize(9.5)
-    .text("Frais de livraison :", totalsX, y, { width: labelW, align: "right" })
+    .text("Livraison", labelX, y, { width: labelW, align: "right" })
     .fillColor(ink)
-    .text(
-      shipping === 0 ? "Offerte" : formatMoney(shipping, order.currency),
-      totalsX + labelW + 5,
-      y,
-      { width: valW, align: "right" }
-    );
+    .text(shipping === 0 ? "Offerte" : formatMoney(shipping, order.currency), valX, y, {
+      width: valW,
+      align: "right",
+    });
 
-  y += 22;
-  doc.rect(totalsX, y - 4, 210, 26).fillAndStroke(cream, "#D99A35");
+  y += 18;
+  doc
+    .moveTo(labelX, y)
+    .lineTo(right, y)
+    .strokeColor(ink)
+    .lineWidth(0.9)
+    .stroke();
+
+  y += 9;
   doc
     .fillColor(ink)
     .font("Helvetica-Bold")
     .fontSize(11)
-    .text("TOTAL À PAYER :", totalsX + 6, y + 3, { width: 112, align: "right" })
-    .text(formatMoney(total, order.currency), totalsX + 120, y + 3, {
-      width: 84,
-      align: "right",
-    });
+    .text("Total à payer", labelX, y, { width: labelW, align: "right" })
+    .text(formatMoney(total, order.currency), valX, y, { width: valW, align: "right" });
 
-  // Signature area
-  const sigY = Math.max(y + 55, 670);
-  if (sigY < 755) {
-    doc.rect(45, sigY, 240, 68).strokeColor(line).lineWidth(1).stroke();
+  // --- Simple Signature Line (Shop only) ---
+  const sigY = Math.max(y + 70, 710);
+  if (sigY < 765) {
     doc
-      .fillColor(bronze)
-      .font("Helvetica-Bold")
+      .fillColor(muted)
+      .font("Helvetica")
       .fontSize(8.5)
-      .text("CACHET / PRÉPARATEUR", 55, sigY + 8);
+      .text("Signature boutique", left, sigY);
 
-    doc.rect(310, sigY, 240, 68).strokeColor(line).lineWidth(1).stroke();
     doc
-      .fillColor(bronze)
-      .font("Helvetica-Bold")
-      .fontSize(8.5)
-      .text("SIGNATURE DU CLIENT (COLIS REÇU CONFORME)", 320, sigY + 8);
+      .moveTo(left, sigY + 34)
+      .lineTo(240, sigY + 34)
+      .strokeColor(hairline)
+      .lineWidth(0.8)
+      .stroke();
   }
 
   doc
     .fillColor(muted)
     .font("Helvetica")
     .fontSize(8)
-    .text(
-      `${shop.shopName} — Merci pour votre confiance.`,
-      45,
-      785,
-      { align: "center", width: 505 }
-    );
+    .text(`${shop.shopName} — Merci pour votre confiance.`, left, 785, {
+      align: "center",
+      width,
+    });
 
   doc.end();
 }

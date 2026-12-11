@@ -47,6 +47,7 @@ async function ensureAdmin() {
         socialLinks: {
           instagram: "https://instagram.com/elamineshop.tn",
           facebook: "https://facebook.com/elamineshop.tn",
+          tiktok: "https://tiktok.com/@elamineshop.tn",
         },
         currency: "TND",
         locale: "fr-TN",

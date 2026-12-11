@@ -86,7 +86,7 @@ export function AdminStockManager({ initialProducts }: AdminStockManagerProps) {
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-danger">
             En rupture
           </span>
-          <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-danger">
+          <p className="mt-1 font-sans text-2xl font-semibold tracking-tight tabular-nums text-danger">
             {outCount}
           </p>
         </div>
@@ -94,7 +94,7 @@ export function AdminStockManager({ initialProducts }: AdminStockManagerProps) {
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-warning">
             Stock faible
           </span>
-          <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-warning">
+          <p className="mt-1 font-sans text-2xl font-semibold tracking-tight tabular-nums text-warning">
             {lowCount}
           </p>
         </div>
@@ -102,7 +102,7 @@ export function AdminStockManager({ initialProducts }: AdminStockManagerProps) {
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
             Articles suivis
           </span>
-          <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-1 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {products.length}
           </p>
         </div>

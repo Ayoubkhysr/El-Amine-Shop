@@ -65,8 +65,8 @@ export function AdminSettingsManager({
   const [phone, setPhone] = useState(initialSettings.phone);
   const [whatsapp, setWhatsapp] = useState(initialSettings.whatsapp ?? "");
   const [address, setAddress] = useState(initialSettings.address);
-  const [currency, setCurrency] = useState(initialSettings.currency);
-  const [locale, setLocale] = useState(initialSettings.locale);
+  const currency = initialSettings.currency;
+  const locale = initialSettings.locale;
   const [freeThreshold, setFreeThreshold] = useState(
     String(initialSettings.freeShippingThreshold)
   );
@@ -119,8 +119,6 @@ export function AdminSettingsManager({
         phone: phone.trim(),
         whatsapp: whatsapp.trim() || null,
         address: address.trim(),
-        currency: currency.trim().toUpperCase(),
-        locale: locale.trim(),
         freeShippingThreshold: Number(freeThreshold) || 0,
         defaultShippingFee: Number(defaultFee) || 0,
         socialLinks: {
@@ -408,24 +406,9 @@ export function AdminSettingsManager({
                 onChange={(e) => setTagline(e.target.value)}
                 className="h-11 w-full border border-hairline px-3.5 text-sm"
               />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase">Devise (ex. TND)</label>
-              <input
-                type="text"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                className="h-11 w-full border border-hairline px-3.5 text-sm uppercase"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase">Locale (ex. fr-TN)</label>
-              <input
-                type="text"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value)}
-                className="h-11 w-full border border-hairline px-3.5 text-sm"
-              />
+              <p className="mt-1 text-xs text-ink-muted">
+                Utilisée comme sous-titre par défaut de la bannière d&apos;accueil lorsqu&apos;une diapositive n&apos;a pas son propre sous-titre.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase">

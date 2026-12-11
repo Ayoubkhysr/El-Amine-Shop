@@ -131,25 +131,46 @@ export async function getAdminProducts(
   );
 }
 
+export async function getAdminStockAlertsCount(
+  cookieHeader?: string
+): Promise<{ alertsCount: number; outOfStockCount: number }> {
+  return apiFetch("/admin/products/stock-alerts-count", cookieOpts(cookieHeader));
+}
+
+function notifyStockUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("alamine:stock-updated"));
+  }
+}
+
 export async function createAdminProduct(payload: AdminProductPayload): Promise<ProductDTO> {
-  return apiFetch<ProductDTO>("/admin/products", {
+  const result = await apiFetch<ProductDTO>("/admin/products", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  notifyStockUpdated();
+  return result;
 }
 
 export async function updateAdminProduct(
   id: string,
   payload: Partial<AdminProductPayload>
 ): Promise<ProductDTO> {
-  return apiFetch<ProductDTO>(`/admin/products/${encodeURIComponent(id)}`, {
+  const result = await apiFetch<ProductDTO>(`/admin/products/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+  notifyStockUpdated();
+  return result;
 }
 
 export async function deleteAdminProduct(id: string): Promise<{ deleted: boolean }> {
-  return apiFetch(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const result = await apiFetch<{ deleted: boolean }>(
+    `/admin/products/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+  notifyStockUpdated();
+  return result;
 }
 
 // --- Categories ---

@@ -1,7 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
-
 interface AnnouncementBarProps {
   enabled: boolean;
   text: string;
@@ -39,9 +37,8 @@ export function AnnouncementBar({ enabled, text }: AnnouncementBarProps) {
               {repeatedMessages.map((msg, idx) => (
                 <span
                   key={`${loopIndex}-${idx}`}
-                  className="inline-flex items-center gap-3 whitespace-nowrap"
+                  className="inline-flex items-center whitespace-nowrap"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-gold shrink-0" aria-hidden="true" />
                   <span>{msg}</span>
                 </span>
               ))}

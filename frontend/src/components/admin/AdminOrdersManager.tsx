@@ -49,14 +49,12 @@ export function AdminOrdersManager({
   const [data, setData] = useState<AdminOrdersListDTO>(initialData);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(
-    initialData.items[0]?.id ?? null
-  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
     setData(initialData);
-    setExpandedId(initialData.items[0]?.id ?? null);
+    setExpandedId(null);
   }, [initialData, activeStatut]);
 
   const reload = useCallback(
@@ -224,7 +222,7 @@ export function AdminOrdersManager({
                   </button>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <strong className="font-serif text-xl font-semibold tabular-nums text-ink">
+                    <strong className="font-sans text-base font-semibold tabular-nums text-ink">
                       {formatPrice(order.total, order.currency, locale)}
                     </strong>
 

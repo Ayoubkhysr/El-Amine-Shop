@@ -7,6 +7,7 @@ import { requireAdmin } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
 import { AppError } from "../../middleware/error-handler";
 import { productFullInclude, serializeProduct } from "./product.serializer";
+import { computeEffectiveStock } from "../../utils/inventory";
 
 export const adminProductsRouter = Router();
 
@@ -92,6 +93,26 @@ const createProductSchema = z.object({
 });
 
 const updateProductSchema = createProductSchema.partial();
+
+adminProductsRouter.get("/stock-alerts-count", async (_req, res, next) => {
+  try {
+    const products = await prisma.product.findMany({
+      include: productFullInclude,
+    });
+    let alertsCount = 0;
+    let outOfStockCount = 0;
+    for (const product of products) {
+      const available = computeEffectiveStock(product);
+      if (available <= product.lowStockThreshold) {
+        alertsCount += 1;
+        if (available === 0) outOfStockCount += 1;
+      }
+    }
+    res.json({ success: true, data: { alertsCount, outOfStockCount } });
+  } catch (err) {
+    next(err);
+  }
+});
 
 adminProductsRouter.get(
   "/",

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   getAdminMe,
   getAdminPendingOrdersCount,
+  getAdminStockAlertsCount,
 } from "@/lib/services/admin.service";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminToastProvider } from "@/components/admin/AdminToast";
@@ -25,13 +26,21 @@ export default async function ProtectedAdminLayout({
     redirect("/admin/login");
   }
 
-  const pending = await getAdminPendingOrdersCount(cookieHeader).catch(() => ({
-    pendingCount: 0,
-  }));
+  const [pending, stockAlerts] = await Promise.all([
+    getAdminPendingOrdersCount(cookieHeader).catch(() => ({ pendingCount: 0 })),
+    getAdminStockAlertsCount(cookieHeader).catch(() => ({
+      alertsCount: 0,
+      outOfStockCount: 0,
+    })),
+  ]);
 
   return (
     <AdminToastProvider>
-      <AdminShell user={adminUser} initialPendingOrders={pending.pendingCount}>
+      <AdminShell
+        user={adminUser}
+        initialPendingOrders={pending.pendingCount}
+        initialStockAlerts={stockAlerts.alertsCount}
+      >
         {children}
       </AdminShell>
     </AdminToastProvider>

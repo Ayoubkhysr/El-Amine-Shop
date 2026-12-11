@@ -73,7 +73,7 @@ export default async function AdminDashboardPage() {
             </span>
             <Banknote className="h-5 w-5 text-bronze" aria-hidden="true" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-3 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {formatPrice(kpis.totalRevenue, currency, locale)}
           </p>
           <p className="mt-1.5 text-xs text-ink-muted">
@@ -91,7 +91,7 @@ export default async function AdminDashboardPage() {
             </span>
             <ShoppingBag className="h-5 w-5 text-bronze" aria-hidden="true" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-3 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {kpis.totalOrders}
           </p>
           <p className="mt-1.5 text-xs text-ink-muted">
@@ -107,7 +107,7 @@ export default async function AdminDashboardPage() {
             </span>
             <AlertTriangle className="h-5 w-5 text-warning" aria-hidden="true" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-3 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {kpis.lowStockCount}
           </p>
           <p className="mt-1.5 text-xs text-ink-muted">
@@ -123,7 +123,7 @@ export default async function AdminDashboardPage() {
             </span>
             <Users className="h-5 w-5 text-bronze" aria-hidden="true" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-ink">
+          <p className="mt-3 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
             {kpis.newCustomersLast30Days}
           </p>
           <p className="mt-1.5 text-xs text-ink-muted">

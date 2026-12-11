@@ -24,6 +24,7 @@ import type { AdminUserDTO } from "@alamine/shared";
 import {
   adminLogout,
   getAdminPendingOrdersCount,
+  getAdminStockAlertsCount,
 } from "@/lib/services/admin.service";
 import {
   Sheet,
@@ -36,6 +37,7 @@ import { cn } from "@/lib/utils";
 interface AdminShellProps {
   user: AdminUserDTO;
   initialPendingOrders: number;
+  initialStockAlerts: number;
   children: React.ReactNode;
 }
 
@@ -45,6 +47,7 @@ interface SubNavItem {
   pathname: string;
   statut?: string;
   showPendingBadge?: boolean;
+  showStockAlertBadge?: boolean;
 }
 
 interface AccordionGroup {
@@ -71,6 +74,7 @@ const ACCORDION_GROUPS: AccordionGroup[] = [
         label: "Stock & alertes de rupture",
         href: "/admin/stock",
         pathname: "/admin/stock",
+        showStockAlertBadge: true,
       },
     ],
   },
@@ -176,10 +180,12 @@ const ACCORDION_GROUPS: AccordionGroup[] = [
 function AdminSidebarNav({
   user,
   pendingOrders,
+  stockAlerts,
   onNavigate,
 }: {
   user: AdminUserDTO;
   pendingOrders: number;
+  stockAlerts: number;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -326,6 +332,14 @@ function AdminSidebarNav({
                 </span>
 
                 <span className="flex items-center gap-1.5 shrink-0">
+                  {group.id === "produits" && !isOpen && stockAlerts > 0 ? (
+                    <span
+                      aria-label={`${stockAlerts} produits en alerte de stock`}
+                      className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold tabular-nums text-surface"
+                    >
+                      {stockAlerts}
+                    </span>
+                  ) : null}
                   {group.id === "commandes" && !isOpen && pendingOrders > 0 ? (
                     <span
                       aria-label={`${pendingOrders} commandes en attente`}
@@ -365,6 +379,14 @@ function AdminSidebarNav({
                           )}
                         >
                           <span className="truncate">{sub.label}</span>
+                          {sub.showStockAlertBadge && stockAlerts > 0 ? (
+                            <span
+                              aria-label={`${stockAlerts} produits en alerte de stock`}
+                              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold tabular-nums text-surface"
+                            >
+                              {stockAlerts}
+                            </span>
+                          ) : null}
                           {sub.showPendingBadge && pendingOrders > 0 ? (
                             <span
                               aria-label={`${pendingOrders} en attente`}
@@ -472,37 +494,51 @@ function AdminSidebarNav({
 export function AdminShell({
   user,
   initialPendingOrders,
+  initialStockAlerts,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingOrders, setPendingOrders] = useState(initialPendingOrders);
+  const [stockAlerts, setStockAlerts] = useState(initialStockAlerts);
 
-  const refreshPending = useCallback(async () => {
-    try {
-      const res = await getAdminPendingOrdersCount();
-      setPendingOrders(res.pendingCount);
-    } catch {
-      // Keep last known count on transient error
+  const refreshCounts = useCallback(async () => {
+    const [ordersRes, stockRes] = await Promise.allSettled([
+      getAdminPendingOrdersCount(),
+      getAdminStockAlertsCount(),
+    ]);
+    if (ordersRes.status === "fulfilled") {
+      setPendingOrders(ordersRes.value.pendingCount);
+    }
+    if (stockRes.status === "fulfilled") {
+      setStockAlerts(stockRes.value.alertsCount);
     }
   }, []);
 
   useEffect(() => {
-    void refreshPending();
-  }, [pathname, refreshPending]);
+    void refreshCounts();
+  }, [pathname, refreshCounts]);
 
   useEffect(() => {
-    const handler = () => void refreshPending();
+    const handler = () => void refreshCounts();
     window.addEventListener("alamine:orders-updated", handler);
-    return () => window.removeEventListener("alamine:orders-updated", handler);
-  }, [refreshPending]);
+    window.addEventListener("alamine:stock-updated", handler);
+    return () => {
+      window.removeEventListener("alamine:orders-updated", handler);
+      window.removeEventListener("alamine:stock-updated", handler);
+    };
+  }, [refreshCounts]);
 
   return (
     <div className="flex min-h-screen bg-cream/40">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-72 lg:shrink-0 border-e border-hairline bg-surface sticky top-0 h-screen">
         <Suspense fallback={<div className="h-full w-full bg-surface" />}>
-          <AdminSidebarNav user={user} pendingOrders={pendingOrders} />
+          <AdminSidebarNav
+            user={user}
+            pendingOrders={pendingOrders}
+            stockAlerts={stockAlerts}
+          />
         </Suspense>
       </aside>
 
@@ -556,6 +592,7 @@ export function AdminShell({
             <AdminSidebarNav
               user={user}
               pendingOrders={pendingOrders}
+              stockAlerts={stockAlerts}
               onNavigate={() => setMobileOpen(false)}
             />
           </Suspense>

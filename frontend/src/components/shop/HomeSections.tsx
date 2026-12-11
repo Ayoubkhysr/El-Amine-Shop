@@ -11,8 +11,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Gift,
   Heart,
-  RotateCcw,
   Star,
   Truck,
   Wallet,
@@ -627,13 +627,13 @@ export function HomeSections({ data }: HomeSectionsProps) {
           </div>
 
           <div className="flex items-center gap-4 sm:justify-center">
-            <RotateCcw className="h-7 w-7 shrink-0 stroke-[1.35] text-gold-deep" aria-hidden="true" />
+            <Gift className="h-7 w-7 shrink-0 stroke-[1.35] text-gold-deep" aria-hidden="true" />
             <div>
               <strong className="block text-sm font-semibold text-ink">
-                Retours faciles
+                Emballage soigné
               </strong>
               <span className="mt-1 block text-xs text-ink-muted">
-                Échanges et retours sous 14 jours
+                Colis préparés avec soin, prêts à offrir
               </span>
             </div>
           </div>
